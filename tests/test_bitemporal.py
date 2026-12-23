@@ -92,9 +92,12 @@ def test_a_moving_outage_seen_at_each_revision(handmade):
 
 
 def test_as_of_answers_carry_no_trace_of_later_publications(handmade):
+    # Half an hour before the next revision, so even a small leak would show.
     query = AsOf(
-        handmade.tables, *map(naive, (at("10-23 09:30"), at("10-24 06:00"), at("10-24 09:00")))
+        handmade.tables, *map(naive, (at("10-24 04:30"), at("10-24 06:00"), at("10-24 09:00")))
     )
+    published = [row["published_at"] for row in query.publications(ALPHA).collect()]
+    assert published == [naive(at("10-23 09:00"))]
     names = set(query.declared(ALPHA).columns) | set(query.publications(ALPHA).columns)
     names |= set(query.output(ALPHA).columns)
     assert not names & {"known_to", "is_best", "publication_seq", "revision_out_of_order"}
