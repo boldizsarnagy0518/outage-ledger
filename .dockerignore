@@ -2,4 +2,4 @@
 data
 .venv
 **/__pycache__
-site
+.env
