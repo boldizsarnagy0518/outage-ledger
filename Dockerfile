@@ -13,7 +13,12 @@ COPY pyproject.toml ./
 RUN python -c "import tomllib;p=tomllib.load(open('pyproject.toml','rb'))['project'];print('\n'.join(p['dependencies']+sum(p['optional-dependencies'].values(),[])))" > /tmp/req.txt \
     && pip install -r /tmp/req.txt
 COPY docker/bake_jars.py /tmp/bake_jars.py
-RUN python /tmp/bake_jars.py && rm -rf /tmp/ivy
+# A package server that does not answer once should not fail the whole build.
+RUN for try in 1 2 3; do \
+        python /tmp/bake_jars.py && break; \
+        if [ "$try" = 3 ]; then exit 1; fi; \
+        sleep 10; \
+    done && rm -rf /tmp/ivy
 
 COPY . .
 RUN pip install --no-deps -e .
