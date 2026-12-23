@@ -1,0 +1,24 @@
+# The code is mounted, so edits need no rebuild. Raw files stay visible on the host;
+# Delta tables live in a named volume because many small files are slow on a Windows bind mount.
+x-app: &app
+  build: .
+  image: outage-ledger:local
+  volumes:
+    - .:/app
+    - warehouse:/warehouse
+  environment:
+    LEDGER_RAW: /app/data/raw
+    LEDGER_WAREHOUSE: /warehouse
+    LEDGER_DRIVER_MEMORY: ${LEDGER_DRIVER_MEMORY:-3g}
+
+services:
+  app:
+    <<: *app
+  dagster:
+    <<: *app
+    command: dagster dev -h 0.0.0.0 -p 3000 -m outage_ledger.orchestration
+    ports: ["127.0.0.1:3000:3000"]
+    profiles: [ui]
+
+volumes:
+  warehouse:
