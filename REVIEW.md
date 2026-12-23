@@ -1,15 +1,31 @@
 # Review guide
 
-## Eight files, in this order
+## 60 minutes: the five files to understand
 
-1. `RULES.md`: what the numbers mean. Everything else follows from it.
-2. `src/outage_ledger/notices.py`: checks, order of publications, from notice to claim.
-3. `src/outage_ledger/gold.py`: `declared_availability`, the rectangles. The hardest function.
-4. `src/outage_ledger/asof.py`: `AsOf` against `Hindsight`. Look for anything that could leak later data.
-5. `src/outage_ledger/tables.py`: `sync`, the only way rows change.
-6. `src/outage_ledger/pipeline.py`: which notices, units and days one load may touch.
-7. `tests/test_bitemporal.py`: does "delete the future" really prove rule 1?
-8. `tests/test_oracle.py`: the comparison with the independent version in `oracle/`.
+| Min | File | What to take away |
+|---|---|---|
+| 15 | `RULES.md` | what every number means: sections 0, 2, 4, 5 and 6 word for word, the rest quickly |
+| 15 | `src/outage_ledger/notices.py` | from a raw record to a claim: `classify`, `publications`, `claim_segments` |
+| 12 | `src/outage_ledger/gold.py` | `declared_availability`, the rectangles. The hardest function; draw two overlapping notices on paper |
+| 8 | `src/outage_ledger/asof.py` | `AsOf` against `Hindsight`. Look for anything that could leak later data |
+| 10 | `src/outage_ledger/tables.py` | `sync`, the only way rows change |
+
+With more time, three more: `src/outage_ledger/pipeline.py` (which notices, units and days one load may touch), `tests/test_bitemporal.py` (does "delete the future" really prove rule 1?) and `tests/test_oracle.py` (the comparison with the independent version in `oracle/`).
+
+## Ten interview questions
+
+Answer each one aloud, then check yourself in the file.
+
+1. What is the difference between event time and known time, and which source field is each one built from? → `RULES.md`, sections 0 and 4
+2. A notice is dismissed at 15:00. What does a query for 14:59 return, what does one for 15:00 return, and why? → `RULES.md`, section 5
+3. Two notices for one unit overlap. Which MW value counts, and where is that decided in the code? → `src/outage_ledger/gold.py`, `declared_availability`
+4. The same notice arrives in two files. Which copy is accepted, and why does load order not matter? → `src/outage_ledger/notices.py`, `classify`
+5. Revision 5 is published after revision 6. What does the market see, and how does the table show it? → `src/outage_ledger/notices.py`, `publications`
+6. Why does an as-of answer never contain `known_to`? → `src/outage_ledger/asof.py`, `AsOf.declared`
+7. When may a metered value appear in an as-of answer, and what does the answer say if it may not? → `src/outage_ledger/asof.py`, `AsOf.output` and `Hindsight.why_no_output`
+8. How can a second load of the same files commit nothing at all? → `src/outage_ledger/tables.py`, `_sync` and `_stage_differences`
+9. One late revision arrives for one day. Which notices, units and tables are recomputed? → `src/outage_ledger/pipeline.py`, `_refresh_notices`
+10. How are 46- and 50-period days handled without a list of clock-change dates? → `src/outage_ledger/settlement.py`, `periods_in_day`
 
 ## Five hardest decisions
 
