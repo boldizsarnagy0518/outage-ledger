@@ -5,7 +5,7 @@ If code and this file disagree, one of them is a bug.
 
 ## 0. Words
 
-- **Notice**: one REMIT `mrid` *for one unit name*. The unit name is `assetId`, or `affectedUnit` if `assetId` is missing or blank, or empty. The `mrid` alone is not enough: some ids are reused for many units at once (one covers 22 units of 18 companies).
+- **Notice**: one REMIT `mrid` *for one unit name*. The unit name is `assetId`, or `affectedUnit` if `assetId` is missing or blank, or empty. The `mrid` alone is not enough: some ids are reused for many units at once (one covers 22 units of 18 companies). The price: if a participant corrects the unit name under the same `mrid`, the claim for the old name is never ended. The data does not say which case is which.
 - **Publication**: one published version of a notice.
 - **Event time**: when the unit is said to be unavailable. **Known time**: when the market could read it (`publishTime`).
 - All instants are UTC. All intervals are half-open: `[from, to)`.
@@ -104,7 +104,7 @@ For a unit, an event instant E and a known time T: take every claim of the unit 
 **Hindsight** is a separate, clearly labelled answer that may use later data:
 
 - `source_gap`: revision n of an `mrid` is missing for every unit while higher ones exist. If a is the highest seen revision below n and b the lowest seen above n, knowledge is uncertain from the earliest `publishTime` of a (null if there is no a) to the latest `publishTime` of b. Gap kind is `leading` if there is no a, otherwise `internal`.
-- For output not provable at T: `not_yet_published` (T is before the half-hour's end, or the held run is `II` and was published after T); `later_run_only` (the held run is later than `II` and was published after T: an earlier run may have been public, the API no longer serves it); `publish_time_unknown` (no publish time in the source).
+- For output not provable at T: `not_yet_published` (T is before the half-hour's end, or the held run is `II` and was published after T); `later_run_only` (the held run is later than `II` and was published after T: an earlier run may have been public, the API no longer serves it); `publish_time_unknown` (no publish time in the source); `no_record` (the half-hour has ended and the source holds no value at all). `not_yet_published` is checked first, then `no_record`.
 
 ## 7. Metered output (B1610)
 
