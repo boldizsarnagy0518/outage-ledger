@@ -1,0 +1,46 @@
+[project]
+name = "outage-ledger"
+version = "0.1.0"
+description = "Bitemporal ledger of British power plant outage notices against metered output"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "pyspark==4.3.0",
+    "delta-spark==4.5.0",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+orchestration = ["dagster==1.13.35", "dagster-webserver==1.13.35"]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+outage-ledger = "outage_ledger.cli:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+outage_ledger = ["replay.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "spark: starts a Spark session",
+    "realdata: needs the downloaded October 2026 files in data/raw",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "oracle", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DTZ"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["DTZ001"]  # Spark hands back naive UTC times
