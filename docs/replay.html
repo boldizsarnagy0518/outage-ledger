@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outage replay</title>
+<style>
+:root {
+  color-scheme: dark;
+  --surface: #10161c;
+  --ink: #e9edf0;
+  --ink-2: #a9b4bd;
+  --ink-3: #7f8b95;
+  --rule: #26303a;
+  --told: #c98500;
+  --told-past: #c9850038;
+  --made: #3987e5;
+  --focus: #ffd37a;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: #f4f1ea;
+  --ink: #1a2026;
+  --ink-2: #4b565f;
+  --ink-3: #66717a;
+  --rule: #d8d3c7;
+  --told: #a86a00;
+  --told-past: #a86a0030;
+  --made: #1f6fcc;
+  --focus: #1a2026;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+header { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; }
+h1 { font-size: 17px; font-weight: 600; margin: 0; }
+h1 span { color: var(--ink-2); font-weight: 400; }
+h2 { font-size: 17px; font-weight: 600; margin: 40px 0 8px; }
+p { margin: 0; max-width: 68ch; }
+button {
+  font: inherit; font-size: 15px; color: var(--ink); background: none;
+  border: 1px solid var(--ink-3); border-radius: 3px; padding: 7px 14px; min-height: 40px;
+  cursor: pointer; white-space: nowrap;
+}
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+#told {
+  font-size: clamp(23px, 2.7vw, 34px); line-height: 1.22; font-weight: 600;
+  letter-spacing: -.012em; max-width: none; margin: 18px 0 4px; min-height: 1.22em;
+  text-wrap: balance;
+}
+#told .when { color: var(--ink-2); font-weight: 400; }
+#source { color: var(--ink-2); max-width: none; min-height: 1.5em; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin: 12px 0 10px; }
+.controls label { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
+.controls input { width: 18px; height: 18px; accent-color: var(--told); }
+.controls .gap { flex: 1; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 404px; gap: 32px; align-items: start; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 22px; color: var(--ink-2); font-size: 14px; margin: 0 0 4px; }
+.keys i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 7px; }
+svg { display: block; width: 100%; touch-action: pan-y; }
+svg text { fill: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+svg text.strong { fill: var(--ink); font-weight: 600; }
+svg text.clear { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+#slider { width: 100%; margin: 4px 0 0; accent-color: var(--told); height: 28px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-weight: 600; padding: 0 0 8px; }
+th { text-align: left; font-weight: 400; color: var(--ink-2); padding: 4px 8px 6px 0; vertical-align: bottom; }
+td { padding: 0 8px 0 0; border-top: 1px solid var(--rule); white-space: nowrap; }
+td.n, th.n { text-align: right; }
+tr.later td { color: var(--ink-3); }
+tr.now td { color: var(--ink); font-weight: 600; }
+tr.now td:first-child { box-shadow: inset 3px 0 0 var(--told); }
+#revisions td:first-child { padding-left: 9px; }
+#revisions th:first-child { padding-left: 9px; }
+#revisions button { border: 0; padding: 5px 0; min-height: 32px; font-size: 14px; font-weight: inherit; color: inherit;
+  text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+.scroll { overflow-x: auto; }
+details { margin-top: 28px; }
+summary { cursor: pointer; min-height: 32px; }
+details table { max-width: 760px; margin-top: 8px; }
+
+#tip {
+  position: fixed; pointer-events: none; background: var(--surface); color: var(--ink-2);
+  border: 1px solid var(--ink-3); border-radius: 3px; padding: 7px 10px; font-size: 13.5px; line-height: 1.45;
+  max-width: 280px; z-index: 2; font-variant-numeric: tabular-nums;
+}
+#tip b { color: var(--ink); }
+.notes p { color: var(--ink-2); margin-bottom: 10px; }
+.notes b { color: var(--ink); font-weight: 600; }
+footer { margin-top: 36px; color: var(--ink-3); font-size: 14px; }
+
+@media (max-width: 1020px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  #told { min-height: 2.44em; }
+  #source { min-height: 3em; }
+}
+@media (max-width: 560px) {
+  main { padding: 18px 16px 48px; }
+  .controls .gap { display: none; }
+  #told { min-height: 3.66em; }
+  #source { min-height: 4.5em; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <button id="theme" type="button">Light</button>
+  </header>
+
+  <div aria-live="polite">
+    <p id="told"></p>
+    <p id="source"></p>
+  </div>
+
+  <div class="controls">
+    <button id="prev" type="button">Earlier message</button>
+    <button id="next" type="button">Next message</button>
+    <button id="play" type="button">Replay</button>
+    <span class="gap"></span>
+    <label><input id="hindsight" type="checkbox" checked> Show what was published later</label>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="keys" id="keys-power"></div>
+      <svg id="power" role="img"></svg>
+      <div class="keys" id="keys-sheet" style="margin-top:14px"></div>
+      <svg id="sheet" role="img"></svg>
+      <input id="slider" type="range" step="60" aria-label="Known time (UTC)">
+    </div>
+    <div class="scroll">
+      <table id="revisions">
+        <caption>Messages about this unit</caption>
+        <thead><tr><th>Published</th><th>Notice, rev.</th><th>From</th><th>Until</th><th class="n">MW</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <section class="notes">
+    <h2>How to read this</h2>
+    <p><b>Two clocks.</b> Across is the time an outage message talks about. Down is the time the
+      message was published. Each block is one revision: as wide as the outage it declares, as tall
+      as the time it stood before the next one replaced it. On the diagonal both clocks agree, so
+      anything to its right was a statement about the future.</p>
+    <p><b>Available is a limit, not a plan.</b> A unit that generates less than its declared
+      availability is doing nothing unusual. Where the two lines differ, the page shows a difference
+      and says nothing about its reason.</p>
+    <p id="public"></p>
+  </section>
+
+  <details>
+    <summary>Half-hourly figures as a table</summary>
+    <div class="scroll">
+      <table id="figures">
+        <thead><tr><th>Half-hour from (UTC)</th><th class="n">Declared at the chosen time, MW</th><th class="n">Metered average, MW</th><th>Metered value published</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+
+  <footer id="footer"></footer>
+</main>
+<div id="tip" hidden></div>
+
+<script id="data" type="application/json">{"unit":{"bm_unit":"T_ROCK-1","unit_name":"Rocksavage Power Station","fuel_type":"CCGT"},"start":"2026-10-18T09:00:00Z","end":"2026-10-19T18:00:00Z","publications":[{"publication_id":"10cab84239142643a18fc0c79297fcf0ff328689aa306d2e6930e35f1ef3c131","mrid":"48X000000000028Z-NGET-RMT-00035083","revision_number":1,"known_from":"2026-10-18T09:54:52Z","known_to":"2026-10-18T09:54:53Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T09:53:00Z","event_end":"2026-10-18T11:00:00Z","available_mw":369.0,"normal_mw":748.0,"cause":"Other","end_shift_minutes":null,"changed":null,"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":137},{"publication_id":"8eb3e07b8c32215a04f541589e4985724719d72643df357b5017fbca58f59210","mrid":"48X000000000028Z-NGET-RMT-00035083","revision_number":2,"known_from":"2026-10-18T09:54:53Z","known_to":"2026-10-18T10:22:17Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T09:53:00Z","event_end":"2026-10-18T09:55:00Z","available_mw":369.0,"normal_mw":748.0,"cause":"Other","end_shift_minutes":-65.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":136},{"publication_id":"169d856037c989e4f108f7ee51dc39afc9b7875787fbaf5a52f6e57ea1b397be","mrid":"48X000000000028Z-NGET-RMT-00035083","revision_number":3,"known_from":"2026-10-18T10:22:17Z","known_to":null,"event_status":"Dismissed","claim_use":"dismissed","event_start":"2026-10-18T09:53:00Z","event_end":"2026-10-18T09:55:00Z","available_mw":369.0,"normal_mw":748.0,"cause":"Other","end_shift_minutes":0.0,"changed":["status"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":129},{"publication_id":"200ee28c36b8663de27d4d63f8dc31a3d9387111b63abf860123b6b9428a957a","mrid":"48X000000000028Z-NGET-RMT-00035085","revision_number":1,"known_from":"2026-10-18T16:16:14Z","known_to":null,"event_status":"Active","claim_use":"declares","event_start":"2026-10-18T16:15:00Z","event_end":"2026-10-18T16:36:00Z","available_mw":0.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":null,"changed":null,"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":84},{"publication_id":"7092c77f00c1af1d421e4ff9fea21e792358d63352f2a1c457fd80bfd4f7eae2","mrid":"48X000000000028Z-NGET-RMT-00035086","revision_number":1,"known_from":"2026-10-18T16:21:00Z","known_to":"2026-10-18T16:44:06Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T16:36:00Z","event_end":"2026-10-18T16:56:00Z","available_mw":49.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":null,"changed":null,"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":83},{"publication_id":"49d7d0a96794dc3b3e7de3b881f89711d779577cc6223dcc34601b4370f476ac","mrid":"48X000000000028Z-NGET-RMT-00035087","revision_number":1,"known_from":"2026-10-18T16:21:00Z","known_to":"2026-10-18T16:44:06Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T16:56:00Z","event_end":"2026-10-18T17:17:00Z","available_mw":59.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":null,"changed":null,"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":81},{"publication_id":"8304ae1d0c0c2eeb8c4f011ba4f19723a7463c6bd212c3cea3058eefbe869f14","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":1,"known_from":"2026-10-18T16:21:00Z","known_to":"2026-10-18T16:44:07Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:17:00Z","event_end":"2026-10-18T20:18:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":null,"changed":null,"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":82},{"publication_id":"b5fd42add521b691a7c72d461a6705e898ae395ea275284b5f0f1b97f3a6a275","mrid":"48X000000000028Z-NGET-RMT-00035086","revision_number":2,"known_from":"2026-10-18T16:44:06Z","known_to":null,"event_status":"Active","claim_use":"declares","event_start":"2026-10-18T16:36:00Z","event_end":"2026-10-18T16:55:00Z","available_mw":49.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":-1.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":78},{"publication_id":"17057b5079dfbc1d9099b081a6a564f95931b575d66675f7887b89a680ddc87d","mrid":"48X000000000028Z-NGET-RMT-00035087","revision_number":2,"known_from":"2026-10-18T16:44:06Z","known_to":"2026-10-18T16:44:07Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T16:55:00Z","event_end":"2026-10-18T17:17:00Z","available_mw":59.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":0.0,"changed":["start"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":79},{"publication_id":"fd8d21f5b4921c9a9ce55c2f7f3afa6757f453c9f657c7d7306a738fec97e3a0","mrid":"48X000000000028Z-NGET-RMT-00035087","revision_number":3,"known_from":"2026-10-18T16:44:07Z","known_to":null,"event_status":"Active","claim_use":"declares","event_start":"2026-10-18T16:55:00Z","event_end":"2026-10-18T17:25:00Z","available_mw":59.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":8.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":76},{"publication_id":"056245475005c77300d71c9efe87a0b59c8a165e891a7a366187a3c896147d8d","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":2,"known_from":"2026-10-18T16:44:07Z","known_to":"2026-10-18T19:07:54Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-18T20:18:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":0.0,"changed":["start"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":77},{"publication_id":"e1fe3fa2ce97938109024292f75dd0f649591fca5f8460f337b9eb899926ef4d","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":3,"known_from":"2026-10-18T19:07:54Z","known_to":"2026-10-18T20:17:54Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-18T21:30:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":72.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":69},{"publication_id":"0b8c16192eeb1c00f4004b5eb516873571d24cf6eb50b5646224314176bf0d22","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":4,"known_from":"2026-10-18T20:17:54Z","known_to":"2026-10-18T21:46:13Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-18T22:30:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":60.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":37},{"publication_id":"bc132144b4d31c760f47a747dfab6f3bb8918e525d679e977cb015846e62a4be","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":5,"known_from":"2026-10-18T21:46:13Z","known_to":"2026-10-18T22:43:08Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-18T23:30:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":60.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":22},{"publication_id":"ecc81aa2acbf21e6987c65a8b72070b2a4613b991a22bef2febdf68b18471497","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":6,"known_from":"2026-10-18T22:43:08Z","known_to":"2026-10-18T23:20:13Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-19T00:00:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":30.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":14},{"publication_id":"f2bbc893d49a9175fac5175e3eccac380137a46fe9e1d2be0fe00b93b3aa41c0","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":7,"known_from":"2026-10-18T23:20:13Z","known_to":"2026-10-18T23:58:58Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-19T01:00:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":60.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":5},{"publication_id":"cf654f55645215cbb8573e1d28c55ff8d3f742984eadad5ba58aac76a928396f","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":8,"known_from":"2026-10-18T23:58:58Z","known_to":"2026-10-19T07:45:30Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-19T10:00:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":540.0,"changed":["end"],"source_file":"remit_day/2026-10-18/20261223T081407791356Z.json.gz","source_row":0},{"publication_id":"3e15c0cf2756e74da24e1bfa331c94f4a2cc4c04ee036645456ba6487cec1661","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":9,"known_from":"2026-10-19T07:45:30Z","known_to":"2026-10-19T11:18:34Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-19T12:59:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":179.0,"changed":["end"],"source_file":"remit_day/2026-10-19/20261223T081408899607Z.json.gz","source_row":278},{"publication_id":"c3a9af7f405ab9c27d7fe578cdf5d42a7fc6bcddc076e7af0afa94fd22ed4a66","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":10,"known_from":"2026-10-19T11:18:34Z","known_to":"2026-10-19T13:11:11Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-19T13:59:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":60.0,"changed":["end"],"source_file":"remit_day/2026-10-19/20261223T081408899607Z.json.gz","source_row":213},{"publication_id":"62fc986050dbab8d8b5c6853b1fc1c0f8fdabc802a94d623d866a2d13a77c698","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":11,"known_from":"2026-10-19T13:11:11Z","known_to":"2026-10-19T13:33:42Z","event_status":"Active","claim_use":"declares","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-19T14:59:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":60.0,"changed":["end"],"source_file":"remit_day/2026-10-19/20261223T081408899607Z.json.gz","source_row":191},{"publication_id":"c64bf3a0d30fdb1b80e89ce554e163794574cb684e220c215d63d22a79b0373c","mrid":"48X000000000028Z-NGET-RMT-00035088","revision_number":12,"known_from":"2026-10-19T13:33:42Z","known_to":null,"event_status":"Dismissed","claim_use":"dismissed","event_start":"2026-10-18T17:25:00Z","event_end":"2026-10-19T14:59:00Z","available_mw":360.0,"normal_mw":748.0,"cause":"Turbine","end_shift_minutes":0.0,"changed":["status"],"source_file":"remit_day/2026-10-19/20261223T081408899607Z.json.gz","source_row":185}],"declared":[{"event_from":"2026-10-18T09:53:00Z","event_to":"2026-10-18T11:00:00Z","known_from":"2026-10-18T09:54:52Z","known_to":"2026-10-18T09:54:53Z","declared_mw":369.0,"normal_mw":748.0,"publication_ids":["10cab84239142643a18fc0c79297fcf0ff328689aa306d2e6930e35f1ef3c131"]},{"event_from":"2026-10-18T09:53:00Z","event_to":"2026-10-18T09:55:00Z","known_from":"2026-10-18T09:54:53Z","known_to":"2026-10-18T10:22:17Z","declared_mw":369.0,"normal_mw":748.0,"publication_ids":["8eb3e07b8c32215a04f541589e4985724719d72643df357b5017fbca58f59210"]},{"event_from":"2026-10-18T16:15:00Z","event_to":"2026-10-18T16:36:00Z","known_from":"2026-10-18T16:16:14Z","known_to":null,"declared_mw":0.0,"normal_mw":748.0,"publication_ids":["200ee28c36b8663de27d4d63f8dc31a3d9387111b63abf860123b6b9428a957a"]},{"event_from":"2026-10-18T16:36:00Z","event_to":"2026-10-18T16:56:00Z","known_from":"2026-10-18T16:21:00Z","known_to":"2026-10-18T16:44:06Z","declared_mw":49.0,"normal_mw":748.0,"publication_ids":["7092c77f00c1af1d421e4ff9fea21e792358d63352f2a1c457fd80bfd4f7eae2"]},{"event_from":"2026-10-18T16:56:00Z","event_to":"2026-10-18T17:17:00Z","known_from":"2026-10-18T16:21:00Z","known_to":"2026-10-18T16:44:06Z","declared_mw":59.0,"normal_mw":748.0,"publication_ids":["49d7d0a96794dc3b3e7de3b881f89711d779577cc6223dcc34601b4370f476ac"]},{"event_from":"2026-10-18T17:17:00Z","event_to":"2026-10-18T20:18:00Z","known_from":"2026-10-18T16:21:00Z","known_to":"2026-10-18T16:44:07Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["8304ae1d0c0c2eeb8c4f011ba4f19723a7463c6bd212c3cea3058eefbe869f14"]},{"event_from":"2026-10-18T16:36:00Z","event_to":"2026-10-18T16:55:00Z","known_from":"2026-10-18T16:44:06Z","known_to":null,"declared_mw":49.0,"normal_mw":748.0,"publication_ids":["b5fd42add521b691a7c72d461a6705e898ae395ea275284b5f0f1b97f3a6a275"]},{"event_from":"2026-10-18T16:55:00Z","event_to":"2026-10-18T17:17:00Z","known_from":"2026-10-18T16:44:06Z","known_to":"2026-10-18T16:44:07Z","declared_mw":59.0,"normal_mw":748.0,"publication_ids":["17057b5079dfbc1d9099b081a6a564f95931b575d66675f7887b89a680ddc87d"]},{"event_from":"2026-10-18T16:55:00Z","event_to":"2026-10-18T17:25:00Z","known_from":"2026-10-18T16:44:07Z","known_to":null,"declared_mw":59.0,"normal_mw":748.0,"publication_ids":["fd8d21f5b4921c9a9ce55c2f7f3afa6757f453c9f657c7d7306a738fec97e3a0"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-18T20:18:00Z","known_from":"2026-10-18T16:44:07Z","known_to":"2026-10-18T19:07:54Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["056245475005c77300d71c9efe87a0b59c8a165e891a7a366187a3c896147d8d"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-18T21:30:00Z","known_from":"2026-10-18T19:07:54Z","known_to":"2026-10-18T20:17:54Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["e1fe3fa2ce97938109024292f75dd0f649591fca5f8460f337b9eb899926ef4d"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-18T22:30:00Z","known_from":"2026-10-18T20:17:54Z","known_to":"2026-10-18T21:46:13Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["0b8c16192eeb1c00f4004b5eb516873571d24cf6eb50b5646224314176bf0d22"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-18T23:30:00Z","known_from":"2026-10-18T21:46:13Z","known_to":"2026-10-18T22:43:08Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["bc132144b4d31c760f47a747dfab6f3bb8918e525d679e977cb015846e62a4be"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-19T00:00:00Z","known_from":"2026-10-18T22:43:08Z","known_to":"2026-10-18T23:20:13Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["ecc81aa2acbf21e6987c65a8b72070b2a4613b991a22bef2febdf68b18471497"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-19T01:00:00Z","known_from":"2026-10-18T23:20:13Z","known_to":"2026-10-18T23:58:58Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["f2bbc893d49a9175fac5175e3eccac380137a46fe9e1d2be0fe00b93b3aa41c0"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-19T10:00:00Z","known_from":"2026-10-18T23:58:58Z","known_to":"2026-10-19T07:45:30Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["cf654f55645215cbb8573e1d28c55ff8d3f742984eadad5ba58aac76a928396f"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-19T12:59:00Z","known_from":"2026-10-19T07:45:30Z","known_to":"2026-10-19T11:18:34Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["3e15c0cf2756e74da24e1bfa331c94f4a2cc4c04ee036645456ba6487cec1661"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-19T13:59:00Z","known_from":"2026-10-19T11:18:34Z","known_to":"2026-10-19T13:11:11Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["c3a9af7f405ab9c27d7fe578cdf5d42a7fc6bcddc076e7af0afa94fd22ed4a66"]},{"event_from":"2026-10-18T17:25:00Z","event_to":"2026-10-19T14:59:00Z","known_from":"2026-10-19T13:11:11Z","known_to":"2026-10-19T13:33:42Z","declared_mw":360.0,"normal_mw":748.0,"publication_ids":["62fc986050dbab8d8b5c6853b1fc1c0f8fdabc802a94d623d866a2d13a77c698"]}],"output":[{"start_utc":"2026-10-18T09:00:00Z","end_utc":"2026-10-18T09:30:00Z","average_mw":144.212,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T09:30:00Z","end_utc":"2026-10-18T10:00:00Z","average_mw":-3.424,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T10:00:00Z","end_utc":"2026-10-18T10:30:00Z","average_mw":-3.206,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T10:30:00Z","end_utc":"2026-10-18T11:00:00Z","average_mw":-3.114,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T11:00:00Z","end_utc":"2026-10-18T11:30:00Z","average_mw":-3.12,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T11:30:00Z","end_utc":"2026-10-18T12:00:00Z","average_mw":-3.192,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T12:00:00Z","end_utc":"2026-10-18T12:30:00Z","average_mw":-3.348,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T12:30:00Z","end_utc":"2026-10-18T13:00:00Z","average_mw":-3.136,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T13:00:00Z","end_utc":"2026-10-18T13:30:00Z","average_mw":-3.122,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T13:30:00Z","end_utc":"2026-10-18T14:00:00Z","average_mw":-3.118,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T14:00:00Z","end_utc":"2026-10-18T14:30:00Z","average_mw":-3.124,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T14:30:00Z","end_utc":"2026-10-18T15:00:00Z","average_mw":-3.116,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T15:00:00Z","end_utc":"2026-10-18T15:30:00Z","average_mw":-3.494,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T15:30:00Z","end_utc":"2026-10-18T16:00:00Z","average_mw":-8.308,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T16:00:00Z","end_utc":"2026-10-18T16:30:00Z","average_mw":-10.918,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T16:30:00Z","end_utc":"2026-10-18T17:00:00Z","average_mw":29.614,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T17:00:00Z","end_utc":"2026-10-18T17:30:00Z","average_mw":165.8,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T17:30:00Z","end_utc":"2026-10-18T18:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T18:00:00Z","end_utc":"2026-10-18T18:30:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T18:30:00Z","end_utc":"2026-10-18T19:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T19:00:00Z","end_utc":"2026-10-18T19:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T19:30:00Z","end_utc":"2026-10-18T20:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T20:00:00Z","end_utc":"2026-10-18T20:30:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T20:30:00Z","end_utc":"2026-10-18T21:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T21:00:00Z","end_utc":"2026-10-18T21:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T21:30:00Z","end_utc":"2026-10-18T22:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T22:00:00Z","end_utc":"2026-10-18T22:30:00Z","average_mw":211.2,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T22:30:00Z","end_utc":"2026-10-18T23:00:00Z","average_mw":210.6,"run_type":"R1","publish_time":"2026-12-04T10:04:56Z"},{"start_utc":"2026-10-18T23:00:00Z","end_utc":"2026-10-18T23:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-18T23:30:00Z","end_utc":"2026-10-19T00:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T00:00:00Z","end_utc":"2026-10-19T00:30:00Z","average_mw":210.6,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T00:30:00Z","end_utc":"2026-10-19T01:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T01:00:00Z","end_utc":"2026-10-19T01:30:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T01:30:00Z","end_utc":"2026-10-19T02:00:00Z","average_mw":210.6,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T02:00:00Z","end_utc":"2026-10-19T02:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T02:30:00Z","end_utc":"2026-10-19T03:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T03:00:00Z","end_utc":"2026-10-19T03:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T03:30:00Z","end_utc":"2026-10-19T04:00:00Z","average_mw":237.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T04:00:00Z","end_utc":"2026-10-19T04:30:00Z","average_mw":362.6,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T04:30:00Z","end_utc":"2026-10-19T05:00:00Z","average_mw":361.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T05:00:00Z","end_utc":"2026-10-19T05:30:00Z","average_mw":252.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T05:30:00Z","end_utc":"2026-10-19T06:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T06:00:00Z","end_utc":"2026-10-19T06:30:00Z","average_mw":240.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T06:30:00Z","end_utc":"2026-10-19T07:00:00Z","average_mw":326.4,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T07:00:00Z","end_utc":"2026-10-19T07:30:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T07:30:00Z","end_utc":"2026-10-19T08:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T08:00:00Z","end_utc":"2026-10-19T08:30:00Z","average_mw":210.6,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T08:30:00Z","end_utc":"2026-10-19T09:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T09:00:00Z","end_utc":"2026-10-19T09:30:00Z","average_mw":211.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T09:30:00Z","end_utc":"2026-10-19T10:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T10:00:00Z","end_utc":"2026-10-19T10:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T10:30:00Z","end_utc":"2026-10-19T11:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T11:00:00Z","end_utc":"2026-10-19T11:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T11:30:00Z","end_utc":"2026-10-19T12:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T12:00:00Z","end_utc":"2026-10-19T12:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T12:30:00Z","end_utc":"2026-10-19T13:00:00Z","average_mw":211.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T13:00:00Z","end_utc":"2026-10-19T13:30:00Z","average_mw":211.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T13:30:00Z","end_utc":"2026-10-19T14:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T14:00:00Z","end_utc":"2026-10-19T14:30:00Z","average_mw":211.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T14:30:00Z","end_utc":"2026-10-19T15:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T15:00:00Z","end_utc":"2026-10-19T15:30:00Z","average_mw":211.2,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T15:30:00Z","end_utc":"2026-10-19T16:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T16:00:00Z","end_utc":"2026-10-19T16:30:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T16:30:00Z","end_utc":"2026-10-19T17:00:00Z","average_mw":211.0,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T17:00:00Z","end_utc":"2026-10-19T17:30:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"},{"start_utc":"2026-10-19T17:30:00Z","end_utc":"2026-10-19T18:00:00Z","average_mw":210.8,"run_type":"R1","publish_time":"2026-12-07T10:15:53Z"}]}</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const ms = (text) => (text === null ? Infinity : Date.parse(text));
+const MIN = 60e3, HOUR = 3600e3;
+
+const pubs = data.publications.map((p) => ({ ...p,
+  from: ms(p.known_from), to: ms(p.known_to), start: ms(p.event_start), end: ms(p.event_end) }));
+const cells = data.declared.map((d) => ({ ...d,
+  from: ms(d.known_from), to: ms(d.known_to), start: ms(d.event_from), end: ms(d.event_to) }));
+const output = data.output.map((o) => ({ ...o, start: ms(o.start_utc), end: ms(o.end_utc) }));
+const range = [ms(data.start), ms(data.end)];
+const moments = [...new Set(pubs.map((p) => p.from))].sort((a, b) => a - b);
+const normal = Math.max(...cells.map((c) => c.normal_mw ?? 0), 0);
+
+// The one rule of the page, the same as AsOf in the code: published at or before T, not replaced yet.
+const standing = (rows, t) => rows.filter((r) => r.from <= t && t < r.to);
+const declaredAt = (event, t) => standing(cells, t).find((c) => c.start <= event && event < c.end);
+
+const part = (t, options) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(t);
+const clock = (t) => part(t, { hour: "2-digit", minute: "2-digit" });
+const day = (t) => part(t, { day: "numeric", month: "short" });
+const stamp = (t) => `${day(t)} ${clock(t)}`;
+const mw = (v) => `${Math.round(v)} MW`;
+// The day is left out when it is the day of publication.
+const near = (t, other) => (day(t) === day(other) ? clock(t) : stamp(t));
+const shortId = (mrid) => mrid.slice(-5);
+function span(minutes) {
+  const h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
+  return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ");
+}
+const ago = (gap) => (gap < MIN ? "just now" : `${span(Math.floor(gap / MIN))} earlier`);
+
+let T = moments[0], playing = null, hindsight = true;
+
+// ---- drawing helpers. Text from notices is only ever set as text, never as HTML.
+const NS = "http://www.w3.org/2000/svg";
+function draw(parent, name, attributes, text) {
+  const node = document.createElementNS(NS, name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function html(parent, name, text, className) {
+  const node = document.createElement(name);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+const css = (name) => `var(--${name})`;
+const LEFT = 62, RIGHT = 14;
+let width = 800;
+const x = (t) => LEFT + ((t - range[0]) / (range[1] - range[0])) * (width - LEFT - RIGHT);
+const clip = (t) => Math.min(Math.max(t, range[0]), range[1]);
+
+function hours() {
+  const every = (width > 640 ? 3 : 6) * HOUR, list = [];
+  for (let t = Math.ceil(range[0] / every) * every; t <= range[1]; t += every) list.push(t);
+  return list;
+}
+function hourLabel(svg, t, y) {
+  const midnight = t % (24 * HOUR) === 0;
+  const anchor = x(t) > width - 30 ? "end" : "middle";
+  draw(svg, "text", { x: x(t), y, "text-anchor": anchor, class: midnight ? "strong" : "" }, midnight ? day(t) : clock(t));
+}
+
+function drawPower() {
+  const svg = $("power"), height = 236, top = 20, bottom = 212;
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const ceiling = Math.max(normal, ...output.map((o) => o.average_mw)) * 1.04;
+  const floor = Math.min(0, ...output.map((o) => o.average_mw));
+  const y = (v) => bottom - ((v - floor) / (ceiling - floor)) * (bottom - top);
+  const step = ceiling > 500 ? 200 : ceiling > 200 ? 100 : 25;
+  for (let v = 0; v < ceiling; v += step) {
+    draw(svg, "line", { x1: LEFT, x2: width - RIGHT, y1: y(v), y2: y(v), stroke: css("rule") });
+    draw(svg, "text", { x: LEFT - 8, y: y(v) + 4, "text-anchor": "end" }, v);
+  }
+  if (normal) {
+    draw(svg, "line", { x1: LEFT, x2: width - RIGHT, y1: y(normal), y2: y(normal),
+      stroke: css("ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" });
+    draw(svg, "text", { x: width - RIGHT, y: y(normal) - 6, "text-anchor": "end" }, `normal capacity ${mw(normal)}`);
+  }
+  for (const c of standing(cells, T)) {
+    const a = x(clip(c.start)), b = x(clip(c.end));
+    draw(svg, "rect", { x: a, y: y(c.declared_mw), width: b - a, height: y(0) - y(c.declared_mw), fill: css("told"), opacity: .13 });
+    draw(svg, "line", { x1: a, x2: b, y1: y(c.declared_mw), y2: y(c.declared_mw), stroke: css("told"), "stroke-width": 3 });
+  }
+  if (hindsight) {
+    let path = "", last = null;
+    for (const o of output) {
+      path += `${o.start === last ? "L" : "M"}${x(clip(o.start))} ${y(o.average_mw)}L${x(clip(o.end))} ${y(o.average_mw)}`;
+      last = o.end;
+    }
+    draw(svg, "path", { d: path, fill: "none", stroke: css("made"), "stroke-width": 2, "stroke-linejoin": "round" });
+  }
+  draw(svg, "line", { x1: x(T), x2: x(T), y1: top - 6, y2: height, stroke: css("ink") });
+  svg.setAttribute("aria-label", "Power over event time: declared availability at the chosen known time, and metered output. The same figures are in the table below.");
+}
+
+let sheetHeight = 500;
+const TOP = 24, BOTTOM = 26;
+const down = (t) => TOP + ((t - range[0]) / (range[1] - range[0])) * (sheetHeight - TOP - BOTTOM);
+
+function drawSheet() {
+  const svg = $("sheet");
+  sheetHeight = width > 640 ? 500 : 400;
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${width} ${sheetHeight}`);
+  for (const t of hours()) {
+    draw(svg, "line", { x1: x(t), x2: x(t), y1: TOP, y2: sheetHeight - BOTTOM, stroke: css("rule") });
+    draw(svg, "line", { x1: LEFT, x2: width - RIGHT, y1: down(t), y2: down(t), stroke: css("rule") });
+    hourLabel(svg, t, 14);
+    if (Math.abs(down(t) - down(T)) > 15) {
+      const midnight = t % (24 * HOUR) === 0;
+      draw(svg, "text", { x: LEFT - 8, y: down(t) + 4, "text-anchor": "end", class: midnight ? "strong" : "" }, midnight ? day(t) : clock(t));
+    }
+  }
+  const block = (p, a, b, style) => {
+    if (b <= a) return;
+    const left = x(clip(p.start)), right = x(clip(p.end));
+    draw(svg, "rect", { x: left, width: Math.max(right - left, 1), y: down(a) + 1, height: Math.max(down(b) - down(a) - 2, .5), ...style });
+  };
+  for (const p of pubs.filter((p) => p.claim_use === "declares")) {
+    const now = p.from <= T && T < p.to;
+    if (p.from <= T) block(p, clip(p.from), clip(Math.min(p.to, T)), { fill: now ? css("told") : css("told-past"), opacity: now ? .62 : 1 });
+    if (hindsight && p.to > T) block(p, clip(Math.max(p.from, T)), clip(p.to), { fill: "none", stroke: css("told"), "stroke-opacity": .5 });
+  }
+  draw(svg, "line", { x1: x(range[0]), y1: down(range[0]), x2: x(range[1]), y2: down(range[1]), stroke: css("ink-3") });
+  for (const p of pubs.filter((p) => p.claim_use === "dismissed" && (hindsight || p.from <= T))) {
+    const at = x(clip(p.start)), y = down(clip(p.from));
+    draw(svg, "path", { d: `M${at - 5} ${y - 5}l10 10m0 -10l-10 10`, stroke: css("ink"), "stroke-width": 2 });
+    draw(svg, "text", { x: at + 10, y: y + 15, class: "clear" }, `${shortId(p.mrid)} dismissed ${clock(p.from)}`);
+  }
+  // The chosen time comes down from the upper chart, meets the diagonal, and runs along its row.
+  draw(svg, "line", { x1: x(T), x2: x(T), y1: 0, y2: down(T), stroke: css("ink") });
+  draw(svg, "line", { x1: LEFT, x2: width - RIGHT, y1: down(T), y2: down(T), stroke: css("ink") });
+  for (const p of standing(pubs, T).filter((p) => p.claim_use === "declares"))
+    draw(svg, "line", { x1: x(clip(p.start)), x2: x(clip(p.end)), y1: down(T), y2: down(T), stroke: css("told"), "stroke-width": 5 });
+  draw(svg, "circle", { cx: x(T), cy: down(T), r: 5, fill: css("ink"), stroke: css("surface"), "stroke-width": 2 });
+  draw(svg, "text", { x: LEFT - 8, y: down(T) + 4, "text-anchor": "end", class: "strong" }, clock(T));
+  svg.setAttribute("aria-label", "Map of all revisions: event time across, publish time down. The same facts are in the message table.");
+}
+
+function key(parent, colour, text) {
+  const item = html(parent, "span");
+  const mark = html(item, "i");
+  mark.style.background = css(colour);
+  item.append(text);
+}
+
+function write() {
+  const now = standing(pubs, T).filter((p) => p.claim_use === "declares" && p.end > T).sort((a, b) => a.start - b.start);
+  const told = $("told"), source = $("source");
+  told.replaceChildren();
+  html(told, "span", `At ${clock(T)} on ${day(T)}, `, "when");
+  const running = now.find((p) => p.start <= T), next = now.find((p) => p.start > T);
+  const message = running ?? next;
+  const until = (p) => (day(p.end) === day(T) ? clock(p.end) : stamp(p.end));
+  if (running) told.append(`readers were told: ${mw(running.available_mw)} available until ${until(running)}.`);
+  else if (next) told.append(`readers were told: ${mw(next.available_mw)} from ${clock(next.start)} until ${until(next)}.`);
+  else told.append("no message about an outage now or ahead was standing.");
+  const newest = pubs.filter((p) => p.from <= T).at(-1);
+  if (message) {
+    const moved = message.end_shift_minutes ? ` It moved the end ${span(Math.abs(message.end_shift_minutes))} ${message.end_shift_minutes > 0 ? "later" : "earlier"}.` : "";
+    source.textContent = `Notice …${shortId(message.mrid)}, revision ${message.revision_number}, published ${clock(message.from)} (${ago(T - message.from)}). Cause given: ${message.cause ?? "none"}.${moved}`;
+  } else if (newest && newest.claim_use === "dismissed") {
+    source.textContent = `Notice …${shortId(newest.mrid)} was dismissed at ${stamp(newest.from)}. That does not mean the unit was at full capacity; it means nothing was declared.`;
+  } else {
+    source.textContent = "That does not mean the unit was at full capacity; it means nothing was declared.";
+  }
+  $("prev").disabled = !moments.some((m) => m < T);
+  $("next").disabled = !moments.some((m) => m > T);
+
+  const power = $("keys-power"), sheet = $("keys-sheet");
+  power.replaceChildren(); sheet.replaceChildren();
+  key(power, "told", "Declared available, as published by the chosen time");
+  if (hindsight) key(power, "made", `Metered output, published only ${published()}`);
+  html(sheet, "span", "Every revision: outage time across, publish time down (UTC)");
+
+  document.querySelectorAll("#revisions tbody tr").forEach((row, i) => {
+    const p = pubs[i], hidden = p.from > T;
+    row.className = hidden ? "later" : T < p.to && p.claim_use === "declares" ? "now" : "";
+    row.hidden = hidden && !hindsight;
+  });
+  if (document.querySelector("details").open) writeFigures();
+}
+
+function published() {
+  const times = output.map((o) => ms(o.publish_time)).filter(Number.isFinite).sort((a, b) => a - b);
+  if (!times.length) return "at an unknown time";
+  const first = day(times[0]), last = day(times.at(-1));
+  return `${first === last ? `on ${first}` : `from ${first} to ${last}`} ${part(times.at(-1), { year: "numeric" })}`;
+}
+
+function writeFigures() {
+  const body = document.querySelector("#figures tbody");
+  body.replaceChildren();
+  for (const o of output) {
+    const row = html(body, "tr"), told = declaredAt(o.start, T);
+    html(row, "td", stamp(o.start));
+    html(row, "td", told ? String(Math.round(told.declared_mw)) : "none", "n");
+    html(row, "td", hindsight ? o.average_mw.toFixed(0) : "hidden", "n");
+    html(row, "td", !hindsight ? "hidden" : o.publish_time ? stamp(ms(o.publish_time)) : "unknown");
+  }
+}
+
+function render() {
+  width = Math.max($("power").parentElement.clientWidth, 280);
+  $("slider").value = Math.round(T / 1000);
+  $("slider").setAttribute("aria-valuetext", `${stamp(T)} UTC`);
+  drawPower(); drawSheet(); write();
+}
+function go(t) { T = Math.min(Math.max(t, range[0]), range[1] - 1); render(); }
+
+// ---- controls
+function stop() { clearInterval(playing); playing = null; $("play").textContent = "Replay"; }
+function step(direction) {
+  const target = direction > 0 ? moments.find((m) => m > T) : moments.findLast((m) => m < T);
+  if (target !== undefined) go(target);
+  return target !== undefined;
+}
+$("prev").onclick = () => { stop(); step(-1); };
+$("next").onclick = () => { stop(); step(1); };
+$("play").onclick = () => {
+  if (playing) return stop();
+  if (!moments.some((m) => m > T)) go(moments[0]);
+  $("play").textContent = "Pause";
+  playing = setInterval(() => { if (!step(1)) stop(); }, 1800);
+};
+$("slider").oninput = (event) => { stop(); go(Number(event.target.value) * 1000); };
+$("hindsight").onchange = (event) => { hindsight = event.target.checked; render(); };
+$("theme").onclick = () => {
+  const light = document.documentElement.dataset.theme === "dark";
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  $("theme").textContent = light ? "Dark" : "Light";
+};
+document.querySelector("details").ontoggle = write;
+
+// ---- pointer: read any point of either chart
+const tip = $("tip");
+function showTip(event, lines) {
+  tip.replaceChildren();
+  for (const [strong, text] of lines) {
+    const line = html(tip, "div");
+    html(line, "b", strong);
+    line.append(` ${text}`);
+  }
+  tip.hidden = false;
+  const box = tip.getBoundingClientRect();
+  tip.style.left = `${Math.min(event.clientX + 14, innerWidth - box.width - 8)}px`;
+  tip.style.top = `${event.clientY + 16 + box.height > innerHeight ? event.clientY - box.height - 12 : event.clientY + 16}px`;
+}
+function eventTime(svg, event) {
+  const box = svg.getBoundingClientRect();
+  const px = ((event.clientX - box.left) / box.width) * width;
+  return clip(range[0] + ((px - LEFT) / (width - LEFT - RIGHT)) * (range[1] - range[0]));
+}
+function knownTime(svg, event) {
+  const box = svg.getBoundingClientRect();
+  const py = ((event.clientY - box.top) / box.height) * sheetHeight;
+  return clip(range[0] + ((py - TOP) / (sheetHeight - TOP - BOTTOM)) * (range[1] - range[0]));
+}
+$("power").onpointermove = (event) => {
+  const t = eventTime($("power"), event), told = declaredAt(t, T);
+  const made = hindsight && output.find((o) => o.start <= t && t < o.end);
+  const lines = [[stamp(t), ""], [told ? mw(told.declared_mw) : "Nothing", "declared"]];
+  if (made) lines.push([mw(made.average_mw), `metered average ${clock(made.start)}–${clock(made.end)}`]);
+  showTip(event, lines);
+};
+$("sheet").onpointermove = (event) => {
+  const about = eventTime($("sheet"), event), known = knownTime($("sheet"), event);
+  if (!hindsight && known > T) return showTip(event, [["Not published yet", `at ${clock(T)}`]]);
+  const told = declaredAt(about, known);
+  const by = told && pubs.find((p) => p.publication_id === told.publication_ids[0]);
+  showTip(event, [
+    [`Read at ${stamp(known)}`, by ? `(revision ${by.revision_number} of …${shortId(by.mrid)})` : ""],
+    [told ? mw(told.declared_mw) : "Nothing declared", `for ${stamp(about)}`],
+  ]);
+};
+$("sheet").onclick = (event) => { stop(); go(knownTime($("sheet"), event)); };
+for (const id of ["power", "sheet"]) $(id).onpointerleave = () => { tip.hidden = true; };
+
+// ---- fixed text
+const heading = $("title");
+heading.append(data.unit.unit_name ?? data.unit.bm_unit);
+html(heading, "span", `  ${data.unit.bm_unit}, ${day(range[0])} to ${day(range[1])} ${part(range[1], { year: "numeric" })}, all times UTC`);
+document.title = `${data.unit.unit_name ?? data.unit.bm_unit}: outage replay`;
+for (const p of pubs) {
+  const row = html(document.querySelector("#revisions tbody"), "tr");
+  const jump = html(html(row, "td"), "button", stamp(p.from));
+  jump.type = "button";
+  jump.title = `Raw record: ${p.source_file} #${p.source_row}`;
+  jump.onclick = () => { stop(); go(p.from); };
+  html(row, "td", `…${shortId(p.mrid)}, ${p.revision_number}`);
+  if (p.claim_use === "dismissed") { html(row, "td", "dismissed").colSpan = 3; continue; }
+  html(row, "td", near(p.start, p.from)).title = stamp(p.start);
+  html(row, "td", near(p.end, p.from)).title = stamp(p.end);
+  html(row, "td", String(Math.round(p.available_mw)), "n");
+}
+const runs = [...new Set(output.map((o) => o.run_type))].join(", ");
+const note = $("public");
+html(note, "b", "Metered output is hindsight. ");
+note.append(output.length ? `These values (settlement run ${runs}) were published ${published()}. Earlier runs existed, but the source no longer serves them, so the page cannot show when a first value became public. Untick “Show what was published later” to see only what a reader had at the chosen time.` : "There is none for this period in the source.");
+$("footer").textContent = "Source: Elexon Insights API, REMIT messages and B1610. Contains BMRS data © Elexon Limited copyright and database right. Built by outage-ledger from the stored raw responses.";
+
+$("slider").min = Math.ceil(range[0] / 1000);
+$("slider").max = Math.floor(range[1] / 1000) - 60;
+new ResizeObserver(() => { if (Math.abs($("power").parentElement.clientWidth - width) > 1) render(); }).observe($("power").parentElement);
+// Open on the revision that moved the end furthest: the clearest picture of the two clocks.
+const furthest = pubs.reduce((a, b) => (Math.abs(b.end_shift_minutes ?? 0) > Math.abs(a.end_shift_minutes ?? 0) ? b : a));
+go(furthest.from);
+</script>
+</body>
+</html>
