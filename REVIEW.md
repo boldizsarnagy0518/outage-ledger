@@ -52,11 +52,3 @@ This gives "same load, no commit" and keeps a backfill in its lane, and both can
 The API serves only the latest settlement run, so for most half-hours nobody can show when a first value appeared.
 *Alternatives:* assume the usual settlement calendar (more answers, but guesses that look like facts); ignore the question and join output freely (leaks later data into the past).
 *Price:* most as-of answers about output are "not provable".
-
-## Three small changes to make yourself
-
-Each needs a few lines and one test. None is implemented.
-
-1. **Lead time.** Add `lead_minutes` to `notice_change`: event start minus publish time, negative when the outage had already begun. Start in `notices.changes`, add the rule to `RULES.md`, and check three values by hand with the `MOVING` notice in `tests/scenario.py`.
-2. **See the rejects.** Add `outage-ledger quarantine [--reason X]`, which prints reason, source file and row number. `_audit` in `cli.py` shows the pattern; `tests/scenario.py` already holds one bad record per reason.
-3. **A choice for the silence warning.** `SILENCE` in `answer.py` is fixed at 6 hours. Make it an `asof --silence-hours` option. `RULES.md` says "more than 6 hours", so test both sides of the exact limit.
