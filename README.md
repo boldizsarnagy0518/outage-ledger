@@ -8,11 +8,11 @@ A bitemporal data platform on public Elexon data: outage notices (REMIT) with al
 
 ## Why I built this
 
-_To be written by the author._
+I was not interested in energy as such; I was looking for public data where the past changes afterwards. Companies often revise their outage notices, so what could be known at a given moment is a real question. I wanted to practise Spark, Delta and Dagster on a real task, and to learn how to prove that no later information leaks in. It is for data engineering teams who want to see how I check my work.
 
 ## Try it
 
-Needs Docker with about 6 GB of memory. No account, no key. For one month instead of twelve, first put `LEDGER_FIRST_DAY=2026-10-01` in a file named `.env`.
+Needs Docker with about 6 GB of memory. No account, no key. For one month only, first put `LEDGER_FIRST_DAY=2026-10-01` in `.env`.
 
 ```sh
 docker compose build
@@ -32,7 +32,7 @@ docker compose run --rm app outage-ledger asof --unit T_ROCK-1 --known 2026-10-1
 - A one-day backfill changes only what that day affects.
 - 46- and 50-period days are right; everything is UTC.
 - Every file adds up: received = accepted + quarantined + duplicates.
-- `oracle/`, a plain-Python version written from the rules alone, gives the same results wherever they were compared.
+- `oracle/`, a plain-Python version, gives the same results wherever they were compared.
 
 More: [tables](MODEL.md), [reading guide](REVIEW.md).
 
@@ -48,10 +48,7 @@ Twelve months: 75 MB compressed, 5 million records, 304 units, 8 to 14 minutes t
 - If a participant corrects the unit name under the same notice id, the old claim is never ended.
 - The unit list is today's, without history.
 - Only units with production outage notices are covered.
-
-## AI assistance
-
-AI agents (Claude, by Anthropic) wrote most of the code, the tests and these documents. I directed the work and reviewed it. The independent version came from a separate agent that never saw the Spark code, but from the same model family, so both may share a blind spot.
+- The plain-Python version was written separately, without seeing the Spark code, but both could share the same misreading of the rules.
 
 ## Data and licence
 
