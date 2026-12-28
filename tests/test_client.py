@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from outage_ledger import elexon
-from outage_ledger.config import SECONDS_BETWEEN_REQUESTS
+from outage_ledger import cli, config, elexon
+from outage_ledger.config import SECONDS_BETWEEN_REQUESTS, Settings
 from outage_ledger.raw_store import RawStore
 from raw_files import RawFolder
 
@@ -107,6 +107,22 @@ def test_history_takes_every_earlier_revision(make_client):
     found = elexon.fetch_history(client, date(2025, 11, 1), date(2026, 10, 31))
     assert found == 2
     assert api.calls[-1] == ("/remit", {"messageId": [1, 2], "format": "json"})
+
+
+@pytest.mark.parametrize(
+    ("flags", "first"),
+    [([], "2026-10-01"), (["--first", "2026-10-20", "--last", "2026-10-25"], "2026-10-20")],
+)
+def test_history_joins_the_first_day_and_reaches_the_last(tmp_path, monkeypatch, flags, first):
+    """No gap before the first notice day on disk, and events up to the last notice day."""
+    api = FakeApi()
+    monkeypatch.setattr(elexon.requests, "Session", lambda: api)
+    monkeypatch.setattr(config, "SECONDS_BETWEEN_REQUESTS", 0.0)
+    window = (date(2026, 10, 1), date(2026, 10, 31), date(2026, 12, 21))
+    settings = Settings(tmp_path / "raw", tmp_path / "warehouse", *window)
+    cli._fetch(cli.build_parser().parse_args(["fetch", "all", *flags]), settings)
+    asked = [params for path, params in api.calls if path == "/remit/list/by-event/stream"]
+    assert [(p["from"], p["to"]) for p in asked] == [(f"{first}T00:00Z", "2026-12-22T00:00Z")]
 
 
 def test_a_changed_file_is_noticed(tmp_path):

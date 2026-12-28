@@ -6,10 +6,12 @@ is useful, but nobody could have known it at T, so it must not appear in an as-o
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 
+from .bronze import HISTORY_LIST
 from .config import HALF_HOUR_SECONDS
 from .output import run_rank
 from .settlement import date_of, period_of
@@ -18,6 +20,20 @@ from .tables import Tables
 
 class OutsideLoadedPeriod(ValueError):
     """The ledger cannot answer for this known time without guessing."""
+
+
+class UnknownUnit(ValueError):
+    """Not an Elexon unit id. An empty answer would look like "nothing was declared"."""
+
+
+def check_unit(tables: Tables, unit: str) -> None:
+    """Refuse a name that is no unit id; suggest the ids it may stand for."""
+    names = F.array_union(F.array("bm_unit"), "grid_units")
+    same = F.exists(names, lambda name: F.lower(name) == unit.strip().lower())
+    meant = sorted(row[0] for row in tables.read("bm_unit").where(same).select("bm_unit").collect())
+    if unit not in meant:
+        hint = f"; did you mean {' or '.join(meant)}?" if meant else ""
+        raise UnknownUnit(f"unknown unit '{unit}'{hint}")
 
 
 @dataclass(frozen=True)
@@ -114,6 +130,28 @@ class AsOf:
             F.col("known_from") <= F.lit(self.known)
         )
         return rows.agg(F.max("known_from")).first()[0]
+
+    def history(self) -> dict[str, Any]:
+        """Could a notice from before the first loaded day be missing from this answer?
+
+        Such notices are fetched only for events in a range. This looks at the range that was
+        asked for, never at what came back, so nothing published after T can show through.
+        """
+        before = loaded_period(self.tables).start
+        lists = self.tables.read("raw_response").where(F.col("dataset") == HISTORY_LIST)
+        ranges = []
+        for (key,) in lists.select("request_key").distinct().collect():
+            first, last = map(date.fromisoformat, key.split("_"))
+            if _midnight(first) >= before:  # otherwise the days in between are missing
+                ranges.append((_midnight(first), _midnight(last + timedelta(days=1))))
+        fitting = [r for r in ranges if r[0] <= self.start and self.end <= r[1]]
+        widest = max(fitting or ranges, key=lambda r: r[1] - r[0], default=(None, None))
+        return {
+            "covers": bool(fitting),
+            "before": before,
+            "event_from": widest[0],
+            "event_to": widest[1],
+        }
 
     def publications(self, unit: str) -> DataFrame:
         """The publications behind `declared`, with the raw record each one came from."""

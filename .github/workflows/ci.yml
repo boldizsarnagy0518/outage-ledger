@@ -8,6 +8,12 @@ permissions:
   contents: read
 
 jobs:
+  page:
+    name: sentence on the replay page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/test_replay_page.mjs
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 40

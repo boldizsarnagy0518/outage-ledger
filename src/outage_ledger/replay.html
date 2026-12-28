@@ -336,20 +336,26 @@ function key(parent, colour, text) {
 }
 
 function write() {
-  const now = standing(pubs, T).filter((p) => p.claim_use === "declares" && p.end > T).sort((a, b) => a.start - b.start);
+  // The declared rows, as in both charts and in `asof`. The first one holds now or comes next.
+  const now = standing(cells, T).filter((c) => c.end > T).sort((a, b) => a.start - b.start), row = now[0];
   const told = $("told"), source = $("source");
   told.replaceChildren();
   html(told, "span", `At ${clock(T)} on ${day(T)}, `, "when");
-  const running = now.find((p) => p.start <= T), next = now.find((p) => p.start > T);
-  const message = running ?? next;
-  const until = (p) => (day(p.end) === day(T) ? clock(p.end) : stamp(p.end));
-  if (running) told.append(`readers were told: ${mw(running.available_mw)} available until ${until(running)}.`);
-  else if (next) told.append(`readers were told: ${mw(next.available_mw)} from ${clock(next.start)} until ${until(next)}.`);
-  else told.append("no message about an outage now or ahead was standing.");
+  let message, others = "";
+  if (row) {
+    let end = row.end;
+    for (const c of now) if (c.start === end && c.declared_mw === row.declared_mw) end = c.end;
+    // Rows that begin after the page's end are not in the data, so the MW may hold longer.
+    const until = `${end < range[1] ? "" : "at least "}${near(end, T)}`;
+    told.append(`readers were told: ${mw(row.declared_mw)} ${row.start <= T ? "available" : `from ${clock(row.start)}`} until ${until}.`);
+    const behind = pubs.filter((p) => row.publication_ids.includes(p.publication_id));
+    message = behind.find((p) => p.available_mw === row.declared_mw) ?? behind[0];
+    if (behind.length > 1) others = ` One of ${behind.length} notices about this time.`;
+  } else told.append("no message about an outage now or ahead was standing.");
   const newest = pubs.filter((p) => p.from <= T).at(-1);
   if (message) {
     const moved = message.end_shift_minutes ? ` It moved the end ${span(Math.abs(message.end_shift_minutes))} ${message.end_shift_minutes > 0 ? "later" : "earlier"}.` : "";
-    source.textContent = `Notice …${shortId(message.mrid)}, revision ${message.revision_number}, published ${clock(message.from)} (${ago(T - message.from)}). Cause given: ${message.cause ?? "none"}.${moved}`;
+    source.textContent = `Notice …${shortId(message.mrid)}, revision ${message.revision_number}, published ${clock(message.from)} (${ago(T - message.from)}). Cause given: ${message.cause ?? "none"}.${moved}${others}`;
   } else if (newest && newest.claim_use === "dismissed") {
     source.textContent = `Notice …${shortId(newest.mrid)} was dismissed at ${stamp(newest.from)}. That does not mean the unit was at full capacity; it means nothing was declared.`;
   } else {

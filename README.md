@@ -48,6 +48,8 @@ Twelve months: 75 MB compressed, 5 million records, 304 units, 8 to 14 minutes t
 - If a participant corrects the unit name under the same notice id, the old claim is never ended.
 - The unit list is today's, without history.
 - Only units with production outage notices are covered.
+- A day downloaded before it ended stays incomplete until `fetch notices --refresh`.
+- After a killed one-day load, load that day again: loading the next day hides the gap.
 - The plain-Python version was written separately, without seeing the Spark code, but both could share the same misreading of the rules.
 
 ## Data and licence

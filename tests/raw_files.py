@@ -111,6 +111,10 @@ class RawFolder:
     def history(self, records: list[Any]) -> str:
         return self.put("remit_history", "batch", records, {"messageId": []})
 
+    def history_list(self, first: date, last: date, records: list[Any]) -> str:
+        """The id list behind the history: notices about events from `first` to `last`."""
+        return self.put("remit_by_event", f"{first}_{last}", records, {})
+
     def output(self, day: date, records: list[Any], batch: str = "a") -> str:
         params = {"settlementDateFrom": str(day), "bmUnit": sorted({r["bmUnit"] for r in records})}
         return self.put("b1610_day", f"{day}_{batch}", records, params)

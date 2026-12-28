@@ -7,7 +7,7 @@ from typing import Any
 
 from pyspark.sql import functions as F
 
-from .asof import AsOf, Hindsight
+from .asof import AsOf, Hindsight, check_unit
 from .tables import Tables
 
 SILENCE = timedelta(hours=6)
@@ -16,6 +16,7 @@ SILENCE = timedelta(hours=6)
 def collect(
     tables: Tables, unit: str, known: datetime, start: datetime, end: datetime, hindsight: bool
 ) -> dict[str, Any]:
+    check_unit(tables, unit)
     query = AsOf(tables, known, start, end)
 
     def rows(frame, *order: str) -> list[dict[str, Any]]:
@@ -27,6 +28,7 @@ def collect(
         "start": start,
         "end": end,
         "newest_message": query.newest_message(),
+        "history": query.history(),
         "declared": rows(query.declared(unit), "event_from"),
         "publications": rows(query.publications(unit), "mrid"),
         "output": rows(query.output(unit), "start_utc"),
@@ -84,6 +86,13 @@ def as_text(answer: dict[str, Any]) -> str:
             f"  WARNING: the source holds no message at all since "
             f"{'the start' if newest is None else _t(newest) + 'Z'}; a notice may be missing"
         )
+    history = answer["history"]
+    if not history["covers"]:
+        text = f"  WARNING: a notice published before {history['before']:%Y-%m-%d} may be missing"
+        if history["event_to"]:
+            first, last = (f"{history[k]:%Y-%m-%d %H:%M}Z" for k in ("event_from", "event_to"))
+            text += f"; those were fetched only for events from {first} to {last}"
+        lines.append(text)
     lines += ["", "METERED OUTPUT PROVABLY PUBLIC AT THAT TIME"]
     lines += _output_lines(answer["output"], "status", "known")
     if "hindsight" in answer:

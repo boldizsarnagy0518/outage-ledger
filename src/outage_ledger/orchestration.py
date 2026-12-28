@@ -57,7 +57,7 @@ def raw_notices(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
 def raw_history() -> dg.MaterializeResult:
     """Needs all notice days first: they decide which earlier notices matter."""
     client = _client()
-    found = elexon.fetch_history(client, SETTINGS.first_day, SETTINGS.last_output_day)
+    found = elexon.fetch_history(client, SETTINGS.first_day, SETTINGS.last_notice_day)
     return dg.MaterializeResult(
         metadata={"publications": found, "requests_sent": client.requests_sent}
     )
