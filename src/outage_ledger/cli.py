@@ -19,7 +19,7 @@ def _fetch(args: argparse.Namespace, settings: Settings) -> None:
         first, last = args.first or settings.first_day, args.last or settings.last_notice_day
         elexon.fetch_notices(client, elexon.days(first, last), args.refresh)
     if args.what in ("history", "all"):
-        found = elexon.fetch_history(client, settings.first_day, settings.last_output_day)
+        found = elexon.fetch_history(client, settings.first_day, settings.last_notice_day)
         print(f"{found} publications from before the window")
     if args.what in ("output", "all"):
         first, last = args.first or settings.first_day, args.last or settings.last_output_day
@@ -54,21 +54,28 @@ def _utc(text: str) -> datetime:
 
 def _asof(args: argparse.Namespace, settings: Settings) -> None:
     from .answer import as_json, as_text, collect
+    from .asof import UnknownUnit
     from .pipeline import open_ledger
 
     start = args.start or args.known
     end = args.end or start + timedelta(hours=24)
-    answer = collect(
-        open_ledger(settings).tables, args.unit, args.known, start, end, args.hindsight
-    )
+    tables = open_ledger(settings).tables
+    try:
+        answer = collect(tables, args.unit, args.known, start, end, args.hindsight)
+    except UnknownUnit as error:
+        raise SystemExit(f"error: {error}") from None
     print(as_json(answer) if args.json else as_text(answer))
 
 
 def _replay(args: argparse.Namespace, settings: Settings) -> None:
+    from .asof import UnknownUnit
     from .pipeline import open_ledger
     from .replay import collect, render
 
-    data = collect(open_ledger(settings).tables, args.unit, args.start, args.end)
+    try:
+        data = collect(open_ledger(settings).tables, args.unit, args.start, args.end)
+    except UnknownUnit as error:
+        raise SystemExit(f"error: {error}") from None
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(render(data), encoding="utf-8", newline="\n")
     print(f"{len(data['publications'])} messages, {len(data['output'])} half-hours: {args.out}")

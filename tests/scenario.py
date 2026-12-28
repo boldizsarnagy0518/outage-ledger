@@ -149,6 +149,7 @@ def handmade(folder: RawFolder) -> None:
     by_day[date(2026, 10, 24)] += [midnight, *bad_notices().values()]
     by_day[date(2026, 10, 25)] += [midnight]  # the same message in two files
     by_day[date(2026, 10, 26)] += [by_day[date(2026, 10, 26)][0]]  # and twice in one file
+    folder.history_list(FIRST, LAST, [history])
     folder.history([history])
     for day, content in by_day.items():
         folder.notices(day, content)
@@ -222,6 +223,7 @@ def random_world(folder: RawFolder, seed: int, notices: int = 60) -> None:
                 published + timedelta(minutes=rng.choice((0, 0, 7, 60, 300))),
                 datetime(2026, 10, 27, 23, 59),
             )
+    folder.history_list(FIRST, LAST, records)
     folder.notices_by_day(records, FIRST, LAST)
     for n in range((LAST - FIRST).days + 1):
         day = FIRST + timedelta(days=n)

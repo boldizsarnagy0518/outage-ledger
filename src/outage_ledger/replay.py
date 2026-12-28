@@ -2,7 +2,8 @@
 
 The page gets rectangles straight from the tables: event time across, known time down. The
 script in the page only picks the ones that contain the chosen known time. That is the same
-condition as in `AsOf`, and tests/test_replay.py checks that both give the same answer.
+condition as in `AsOf`, and tests/test_answers.py checks that both give the same answer.
+tests/test_replay_page.mjs does the same for the sentence at the top of the page.
 """
 
 import json
@@ -13,6 +14,7 @@ from typing import Any
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
+from .asof import check_unit
 from .tables import Tables
 
 TEMPLATE = Path(__file__).with_name("replay.html")
@@ -21,6 +23,7 @@ PLACEHOLDER = "__LEDGER_DATA__"
 
 def collect(tables: Tables, unit: str, start: datetime, end: datetime) -> dict[str, Any]:
     """Everything about `unit` that touches [start, end), known at any time up to `end`."""
+    check_unit(tables, unit)
     about = tables.read("bm_unit").where(F.col("bm_unit") == unit)
     published = tables.read("notice_publication").where(
         (F.col("bm_unit") == unit)

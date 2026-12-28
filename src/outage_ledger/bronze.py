@@ -18,6 +18,7 @@ RESPONSE_SCHEMA = """
 
 
 HISTORY = "history"  # stands for the files that belong to no single day
+HISTORY_LIST = "remit_by_event"  # its request key says for which events history was fetched
 
 
 def request_day(entry: RawEntry) -> str:
@@ -105,7 +106,12 @@ def load(
         # Trimmed like everywhere else: this column decides which notices a load must refresh.
         rows = rows.withColumn("mrid", F.trim(F.get_json_object("record_json", "$.mrid")))
     partition = "request_day" if family == "b1610" else None
-    return [
+    changes = [
         tables.sync("raw_response", responses(spark, entries, root), ["source_file"], scope),
         tables.sync(f"bronze_{family}", rows, ADDRESS, scope, partition),
     ]
+    if family == "remit" and (days is None or HISTORY in days):
+        lists = responses(spark, list(store.entries(HISTORY_LIST)), root)
+        of_lists = Scope(("dataset",), lambda frame: frame.where(F.col("dataset") == HISTORY_LIST))
+        changes.append(tables.sync("raw_response", lists, ["source_file"], of_lists))
+    return changes

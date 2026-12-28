@@ -18,7 +18,7 @@ pytestmark = pytest.mark.spark
 def copy_without_the_future(source: RawStore, target: RawFolder, known: str) -> int:
     """The same files, as if nothing published after `known` had ever been written."""
     removed = 0
-    for dataset in ("remit_day", "remit_history", "b1610_day"):
+    for dataset in ("remit_day", "remit_history", "remit_by_event", "b1610_day"):
         for entry in source.entries(dataset):
             kept = [
                 r
@@ -59,6 +59,9 @@ def test_answers_do_not_change_when_the_future_is_deleted(random_world, new_ledg
         AsOf(w.tables, naive(moment), *window).newest_message() for w in (random_world, past)
     ]
     assert messages[0] == messages[1] <= naive(moment)
+    beyond = (naive(at("10-27 00:00")), naive(at("10-29 00:00")))
+    history = [AsOf(w.tables, naive(moment), *beyond).history() for w in (random_world, past)]
+    assert history[0] == history[1] and not history[0]["covers"]
 
 
 def test_a_moving_outage_seen_at_each_revision(handmade):

@@ -22,11 +22,12 @@ Every API response is stored once, unchanged, gzipped, next to a sidecar with th
 | `remit_history` | notices published before the window, fetched by id | the `data` array |
 | `b1610_day` | metered output, one settlement date, up to 150 units | the top-level array |
 | `bm_units` | BM unit reference list | the top-level array |
-| `remit_by_event`, `remit_by_publish` | id lists, used only to plan `remit_history` | not loaded |
+| `remit_by_event`, `remit_by_publish` | id lists, used only to plan `remit_history` | not loaded; `raw_response` keeps the event range asked for in `remit_by_event` |
 
 The sidecar holds `dataset`, `request_key`, `url`, `params`, `fetched_at`, `sha256` (of the uncompressed body), `record_count`.
 A record's address is (`source_file`, `source_row`): the path below `data/raw` with `/`, and the 0-based position in the array.
 Request windows include both ends, so a message published exactly at midnight is in two files.
+`remit_history` holds what was published before the first `remit_day` on disk, for notices about events from that day to the last notice day of the window.
 
 ## 2. Accounting
 
@@ -99,6 +100,9 @@ For a unit, an event instant E and a known time T: take every claim of the unit 
 - The answer must be the same if everything published after T had never been downloaded. So it never shows `known_to`, later revisions or gaps.
 - T must be inside the loaded period: from the first loaded `remit_day` to the end of the last day of the unbroken run of loaded days. Otherwise the query refuses.
 - The answer names the time of the newest message of any notice at or before T. If that is more than 6 hours before T it warns: the source was silent, or has a hole. (On 25 and 26 April 2026 it holds nothing at all.)
+- Notices from before the first loaded day were fetched only for a range of events. If the question goes past that range, or the range begins before the first loaded day (then the days in between are missing), the answer warns that an earlier notice may be missing. The warning looks at the range asked for, never at what came back, so it says nothing that was published after T.
+- The unit must be an `elexonBmUnit` of the reference list. Otherwise the query stops and suggests the ids with that name or grid name, ignoring case. A known unit without a claim is not an error.
+- The replay page's main sentence is this answer for E = T, or for the next declared step if nothing holds at T. Neighbouring steps with the same MW are one. If the step reaches the end of the page's period it says "at least".
 - The BM unit reference list is today's list. It has no history, so it is the one input that is not as of T.
 
 **Hindsight** is a separate, clearly labelled answer that may use later data:

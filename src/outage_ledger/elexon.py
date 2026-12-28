@@ -115,27 +115,31 @@ def fetch_notices(client: ElexonClient, wanted: list[date], refresh: bool = Fals
         client.get("remit_day", str(day), "/datasets/REMIT/stream", params, refresh)
 
 
-def fetch_history(client: ElexonClient, first_day: date, last_output_day: date) -> int:
+def fetch_history(client: ElexonClient, first_day: date, last_day: date) -> int:
     """Publications from before the window that belong to notices the window is about.
 
     Without them a long outage announced earlier would look as if nobody had known about it.
     For such a notice we need *every* earlier revision, also those whose own event dates lie
     outside the window: a revision that moved the event away ends the one before it.
+    The history must join the first notice day on disk, whatever `first_day` says.
     """
+    loaded = list(client.store.entries("remit_day"))
+    if loaded:
+        first_day = date.fromisoformat(min(entry.request_key for entry in loaded))
     cutoff = f"{first_day}T00:00:00Z"
     by_event = client.get(
         "remit_by_event",
-        f"{first_day}_{last_output_day}",
+        f"{first_day}_{last_day}",
         "/remit/list/by-event/stream",
         {
             "from": f"{first_day}T00:00Z",
-            "to": f"{last_output_day + timedelta(days=1)}T00:00Z",
+            "to": f"{last_day + timedelta(days=1)}T00:00Z",
             "latestRevisionOnly": "false",
         },
     ).records()
 
     lowest: dict[str, int] = {}
-    seen = [r for entry in client.store.entries("remit_day") for r in entry.records()]
+    seen = [r for entry in loaded for r in entry.records()]
     for record in [*seen, *by_event]:
         mrid, revision = record.get("mrid"), record.get("revisionNumber")
         if mrid and str(revision).isdigit():

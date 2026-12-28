@@ -1,0 +1,366 @@
+{
+ "data": {
+  "unit": {
+   "bm_unit": "T_ALPHA-1",
+   "unit_name": "Alpha 1",
+   "fuel_type": null
+  },
+  "start": "2026-10-24T00:00:00Z",
+  "end": "2026-10-27T00:00:00Z",
+  "publications": [
+   {
+    "publication_id": "4e9cb14b0ec870922fc757918379c808c214b59941009089482263594524972f",
+    "mrid": "EARLIER",
+    "revision_number": 1,
+    "known_from": "2026-09-01T00:00:00Z",
+    "known_to": null,
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-23T00:00:00Z",
+    "event_end": "2026-10-24T03:00:00Z",
+    "available_mw": 200.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": null,
+    "changed": null
+   },
+   {
+    "publication_id": "d44a6b13a444b2f5bf61ed911cbe11ec08d1c5c70d370ee248c75d5d23d55c85",
+    "mrid": "MOVING",
+    "revision_number": 1,
+    "known_from": "2026-10-23T09:00:00Z",
+    "known_to": "2026-10-24T05:00:00Z",
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-24T06:00:00Z",
+    "event_end": "2026-10-24T18:00:00Z",
+    "available_mw": 100.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": null,
+    "changed": null
+   },
+   {
+    "publication_id": "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d",
+    "mrid": "OVERLAP",
+    "revision_number": 1,
+    "known_from": "2026-10-23T10:00:00Z",
+    "known_to": null,
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-24T10:00:00Z",
+    "event_end": "2026-10-25T03:00:00Z",
+    "available_mw": 80.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": null,
+    "changed": null
+   },
+   {
+    "publication_id": "3d7559ea39fa13cbce03d366d799dd688f17f648e331d448387904a64d7ebaf6",
+    "mrid": "SHARED",
+    "revision_number": 1,
+    "known_from": "2026-10-23T15:00:00Z",
+    "known_to": null,
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-25T20:00:00Z",
+    "event_end": "2026-10-25T22:00:00Z",
+    "available_mw": 5.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": null,
+    "changed": null
+   },
+   {
+    "publication_id": "ed8ef7a86e7da8cf92b822120ef21da1b1828027b3eaf4b90fdf5364c75191b9",
+    "mrid": "PROFILE",
+    "revision_number": 1,
+    "known_from": "2026-10-23T17:00:00Z",
+    "known_to": null,
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-26T18:00:00Z",
+    "event_end": "2026-10-26T22:00:00Z",
+    "available_mw": 90.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": null,
+    "changed": null
+   },
+   {
+    "publication_id": "1af31b15a1f005c99221f366babcb933b5e140b8ed04dac72dd38b78418b4223",
+    "mrid": "MOVING",
+    "revision_number": 2,
+    "known_from": "2026-10-24T05:00:00Z",
+    "known_to": "2026-10-24T12:00:00Z",
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-24T06:00:00Z",
+    "event_end": "2026-10-24T20:00:00Z",
+    "available_mw": 100.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": 120.0,
+    "changed": [
+     "end"
+    ]
+   },
+   {
+    "publication_id": "a9db8918091cf987788015ea6478b762afa6dfd44f744d6475f9774da29e358e",
+    "mrid": "MOVING",
+    "revision_number": 3,
+    "known_from": "2026-10-24T12:00:00Z",
+    "known_to": "2026-10-24T15:00:00Z",
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-24T06:00:00Z",
+    "event_end": "2026-10-24T14:15:00Z",
+    "available_mw": 50.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": -345.0,
+    "changed": [
+     "end",
+     "available_mw"
+    ]
+   },
+   {
+    "publication_id": "42b877f69e213f9318d0b52faf91cb85736ebc6323ea6c9ff1ad6c66e952185e",
+    "mrid": "MOVING",
+    "revision_number": 4,
+    "known_from": "2026-10-24T15:00:00Z",
+    "known_to": null,
+    "event_status": "Dismissed",
+    "claim_use": "dismissed",
+    "event_start": "2026-10-24T06:00:00Z",
+    "event_end": "2026-10-24T14:15:00Z",
+    "available_mw": 50.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": 0.0,
+    "changed": [
+     "status"
+    ]
+   },
+   {
+    "publication_id": "16e50c1073bd30288f2f75a107f71d631cabb9cf64e0cfc9f2687fb390892fbf",
+    "mrid": "MIDNIGHT",
+    "revision_number": 1,
+    "known_from": "2026-10-25T00:00:00Z",
+    "known_to": null,
+    "event_status": "Active",
+    "claim_use": "declares",
+    "event_start": "2026-10-25T04:00:00Z",
+    "event_end": "2026-10-25T05:00:00Z",
+    "available_mw": 33.0,
+    "normal_mw": 400.0,
+    "cause": "Test",
+    "end_shift_minutes": null,
+    "changed": null
+   }
+  ],
+  "declared": [
+   {
+    "event_from": "2026-10-23T00:00:00Z",
+    "event_to": "2026-10-24T03:00:00Z",
+    "known_from": "2026-09-01T00:00:00Z",
+    "known_to": null,
+    "declared_mw": 200.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "4e9cb14b0ec870922fc757918379c808c214b59941009089482263594524972f"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T06:00:00Z",
+    "event_to": "2026-10-24T10:00:00Z",
+    "known_from": "2026-10-23T09:00:00Z",
+    "known_to": "2026-10-24T05:00:00Z",
+    "declared_mw": 100.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "d44a6b13a444b2f5bf61ed911cbe11ec08d1c5c70d370ee248c75d5d23d55c85"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T10:00:00Z",
+    "event_to": "2026-10-24T18:00:00Z",
+    "known_from": "2026-10-23T09:00:00Z",
+    "known_to": "2026-10-23T10:00:00Z",
+    "declared_mw": 100.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "d44a6b13a444b2f5bf61ed911cbe11ec08d1c5c70d370ee248c75d5d23d55c85"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T10:00:00Z",
+    "event_to": "2026-10-24T18:00:00Z",
+    "known_from": "2026-10-23T10:00:00Z",
+    "known_to": "2026-10-24T05:00:00Z",
+    "declared_mw": 80.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d",
+     "d44a6b13a444b2f5bf61ed911cbe11ec08d1c5c70d370ee248c75d5d23d55c85"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T18:00:00Z",
+    "event_to": "2026-10-24T20:00:00Z",
+    "known_from": "2026-10-23T10:00:00Z",
+    "known_to": "2026-10-24T05:00:00Z",
+    "declared_mw": 80.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T20:00:00Z",
+    "event_to": "2026-10-25T03:00:00Z",
+    "known_from": "2026-10-23T10:00:00Z",
+    "known_to": null,
+    "declared_mw": 80.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d"
+    ]
+   },
+   {
+    "event_from": "2026-10-25T20:00:00Z",
+    "event_to": "2026-10-25T22:00:00Z",
+    "known_from": "2026-10-23T15:00:00Z",
+    "known_to": null,
+    "declared_mw": 5.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "3d7559ea39fa13cbce03d366d799dd688f17f648e331d448387904a64d7ebaf6"
+    ]
+   },
+   {
+    "event_from": "2026-10-26T18:00:00Z",
+    "event_to": "2026-10-26T19:00:00Z",
+    "known_from": "2026-10-23T17:00:00Z",
+    "known_to": null,
+    "declared_mw": 70.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "ed8ef7a86e7da8cf92b822120ef21da1b1828027b3eaf4b90fdf5364c75191b9"
+    ]
+   },
+   {
+    "event_from": "2026-10-26T19:00:00Z",
+    "event_to": "2026-10-26T20:00:00Z",
+    "known_from": "2026-10-23T17:00:00Z",
+    "known_to": null,
+    "declared_mw": 40.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "ed8ef7a86e7da8cf92b822120ef21da1b1828027b3eaf4b90fdf5364c75191b9"
+    ]
+   },
+   {
+    "event_from": "2026-10-26T20:00:00Z",
+    "event_to": "2026-10-26T22:00:00Z",
+    "known_from": "2026-10-23T17:00:00Z",
+    "known_to": null,
+    "declared_mw": 90.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "ed8ef7a86e7da8cf92b822120ef21da1b1828027b3eaf4b90fdf5364c75191b9"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T06:00:00Z",
+    "event_to": "2026-10-24T10:00:00Z",
+    "known_from": "2026-10-24T05:00:00Z",
+    "known_to": "2026-10-24T12:00:00Z",
+    "declared_mw": 100.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "1af31b15a1f005c99221f366babcb933b5e140b8ed04dac72dd38b78418b4223"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T10:00:00Z",
+    "event_to": "2026-10-24T20:00:00Z",
+    "known_from": "2026-10-24T05:00:00Z",
+    "known_to": "2026-10-24T12:00:00Z",
+    "declared_mw": 80.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "1af31b15a1f005c99221f366babcb933b5e140b8ed04dac72dd38b78418b4223",
+     "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T06:00:00Z",
+    "event_to": "2026-10-24T10:00:00Z",
+    "known_from": "2026-10-24T12:00:00Z",
+    "known_to": "2026-10-24T15:00:00Z",
+    "declared_mw": 50.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "a9db8918091cf987788015ea6478b762afa6dfd44f744d6475f9774da29e358e"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T10:00:00Z",
+    "event_to": "2026-10-24T14:15:00Z",
+    "known_from": "2026-10-24T12:00:00Z",
+    "known_to": "2026-10-24T15:00:00Z",
+    "declared_mw": 50.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d",
+     "a9db8918091cf987788015ea6478b762afa6dfd44f744d6475f9774da29e358e"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T14:15:00Z",
+    "event_to": "2026-10-24T20:00:00Z",
+    "known_from": "2026-10-24T12:00:00Z",
+    "known_to": null,
+    "declared_mw": 80.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d"
+    ]
+   },
+   {
+    "event_from": "2026-10-24T10:00:00Z",
+    "event_to": "2026-10-24T14:15:00Z",
+    "known_from": "2026-10-24T15:00:00Z",
+    "known_to": null,
+    "declared_mw": 80.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "940de4111ea987056b7e9c57e89b2dd91b96b53ba1670b383a2847ca7496c97d"
+    ]
+   },
+   {
+    "event_from": "2026-10-25T04:00:00Z",
+    "event_to": "2026-10-25T05:00:00Z",
+    "known_from": "2026-10-25T00:00:00Z",
+    "known_to": null,
+    "declared_mw": 33.0,
+    "normal_mw": 400.0,
+    "publication_ids": [
+     "16e50c1073bd30288f2f75a107f71d631cabb9cf64e0cfc9f2687fb390892fbf"
+    ]
+   }
+  ],
+  "output": []
+ },
+ "asof": {
+  "2026-10-24T07:00:00Z": 100.0,
+  "2026-10-24T11:00:00Z": 80.0,
+  "2026-10-25T02:00:00Z": 80.0,
+  "2026-10-26T17:00:00Z": 70.0,
+  "2026-10-26T18:30:00Z": 70.0,
+  "2026-10-26T19:30:00Z": 40.0,
+  "2026-10-26T21:00:00Z": 90.0
+ }
+}
